@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>我的空间站</title>
+    <style>
+        :root {
+            --bg: #0a0a14;
+            --card-bg: #ffffff;
+            --card-shadow: 0 8px 32px rgba(255, 255, 255, 0.08);
+            --text: #1a1a2e;
+            --accent: #6c5ce7;
+            --radius: 20px;
+            --transition: 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: #000005;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 星空画布 */
+        #starCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* 主容器 */
+        .app-container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 900px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        /* 首页卡片网格 */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            width: 100%;
+            max-width: 550px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            padding: 28px 12px;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: var(--card-shadow);
+            transition: var(--transition);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            border: 2px solid transparent;
+            min-height: 150px;
+            justify-content: center;
+        }
+        .card:active {
+            transform: scale(0.96);
+        }
+        .card .icon-wrap {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            background: #f0edff;
+            transition: var(--transition);
+        }
+        .card .card-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+        .card .card-desc {
+            font-size: 0.75rem;
+            color: #888;
+        }
+
+        /* 通用视图样式 */
+        .view {
+            display: none;
+            width: 100%;
+            max-width: 600px;
+            background: rgba(255, 255, 255, 0.97);
+            border-radius: var(--radius);
+            padding: 24px 16px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            flex-direction: column;
+            gap: 16px;
+            animation: fadeInUp 0.3s ease;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .view.active {
+            display: flex;
+        }
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(25px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .view-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 12px;
+        }
+        .view-header h2 {
+            font-size: 1.4rem;
+            color: var(--text);
+            flex: 1;
+        }
+        .btn-back {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            border: 2px solid #ddd;
+            background: #fff;
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #555;
+        }
+
+        .btn {
+            padding: 10px 18px;
+            border-radius: 30px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.9rem;
+            justify-content: center;
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+        }
+        .btn-outline {
+            background: #fff;
+            color: var(--accent);
+            border: 2px solid var(--accent);
+        }
+        .btn-danger {
+            background: #fff;
+            color: #e74c3c;
+            border: 2px solid #e74c3c;
+        }
+        .btn-sm {
+            padding: 6px 14px;
+            font-size: 0.8rem;
+            border-radius: 20px;
+        }
+
+        /* 专注模式 */
+        .timer-options {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .timer-option {
+            flex: 1;
+            min-width: 100px;
+            padding: 20px 14px;
+            border-radius: 18px;
+            border: 3px solid #e8e8e8;
+            background: #fafafa;
+            text-align: center;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .timer-option.selected {
+            border-color: var(--accent);
+            background: #ede8ff;
+        }
+        .timer-display {
+            font-size: 3.5rem;
+            font-weight: 900;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+        }
+        .timer-ring {
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            border: 10px solid #e8e8e8;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .timer-ring.active {
+            border-color: var(--accent);
+        }
+        .timer-ring.warning {
+            border-color: #e74c3c;
+            animation: pulse 0.8s infinite;
+        }
+        @keyframes pulse {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.4;
+            }
+        }
+
+        /* 笔记 */
+        .notes-layout {
+            display: flex;
+            gap: 12px;
+            min-height: 360px;
+        }
+        @media (max-width: 550px) {
+            .notes-layout {
+                flex-direction: column;
+                min-height: auto;
+            }
+        }
+        .notes-sidebar {
+            width: 150px;
+            border-right: 2px solid #eee;
+            padding-right: 10px;
+            overflow-y: auto;
+            max-height: 380px;
+        }
+        @media (max-width: 550px) {
+            .notes-sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 2px solid #eee;
+                padding-bottom: 10px;
+                display: flex;
+                flex-wrap: wrap;
+                gap: 6px;
+                max-height: 120px;
+            }
+        }
+        .note-item {
+            padding: 8px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            background: #f9f9f9;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .note-item.active {
+            background: #ede8ff;
+            font-weight: 600;
+        }
+        .notes-editor input,
+        .notes-editor textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 2px solid #e8e8e8;
+            font-family: inherit;
+            outline: none;
+        }
+        .notes-editor textarea {
+            min-height: 180px;
+            resize: vertical;
+        }
+
+        /* 游戏 */
+        .game-options {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .game-option {
+            flex: 1;
+            min-width: 130px;
+            padding: 24px 14px;
+            border-radius: 18px;
+            border: 3px solid #e8e8e8;
+            background: #fafafa;
+            text-align: center;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .game-canvas {
+            display: block;
+            margin: 0 auto;
+            border-radius: 12px;
+            border: 3px solid #333;
+            background: #111;
+            max-width: 100%;
+            height: auto;
+        }
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .game-score {
+            font-weight: 700;
+            color: var(--accent);
+            font-size: 1.1rem;
+        }
+
+        /* 移动端触控按钮 */
+        .touch-controls {
+            display: none;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 8px;
+            flex-wrap: wrap;
+        }
+        @media (pointer: coarse) {
+            .touch-controls {
+                display: flex;
+            }
+        }
+        .touch-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: #2d2d3f;
+            color: #fff;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #555;
+            cursor: pointer;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        .touch-btn:active {
+            background: #5a4bd1;
+            border-color: #fff;
+        }
+        .touch-row {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+        }
+        .touch-btn.wide {
+            width: 70px;
+            font-size: 1rem;
+            font-weight: bold;
+        }
+
+        /* 图库 */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+            gap: 10px;
+        }
+        .gallery-item {
+            aspect-ratio: 1;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 3px solid #eee;
+            position: relative;
+        }
+        .gallery-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .gallery-add {
+            aspect-ratio: 1;
+            border-radius: 14px;
+            border: 3px dashed #ccc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            color: #aaa;
+            gap: 4px;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: #fff;
+            padding: 10px 22px;
+            border-radius: 30px;
+            z-index: 200;
+            pointer-events: none;
+            animation: toastIn 0.4s, toastOut 0.4s 2s forwards;
+            font-size: 0.9rem;
+        }
+        @keyframes toastIn {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+        @keyframes toastOut {
+            to {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-10px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="starCanvas"></canvas>
+    <div id="toast" class="toast" style="display:none;"></div>
+
+    <div class="app-container" id="appContainer">
+        <!-- 首页 -->
+        <div class="home-view" id="homeView">
+            <div class="cards-grid">
+                <div class="card" onclick="openView('focus')">
+                    <div class="icon-wrap">🎯</div>
+                    <div class="card-title">专注模式</div>
+                    <div class="card-desc">计时专注</div>
+                </div>
+                <div class="card" onclick="openView('notes')">
+                    <div class="icon-wrap">📝</div>
+                    <div class="card-title">笔记</div>
+                    <div class="card-desc">随手记录</div>
+                </div>
+                <div class="card" onclick="openView('games')">
+                    <div class="icon-wrap">🎮</div>
+                    <div class="card-title">游戏</div>
+                    <div class="card-desc">贪吃蛇 · 方块</div>
+                </div>
+                <div class="card" onclick="openView('gallery')">
+                    <div class="icon-wrap">🖼️</div>
+                    <div class="card-title">图</div>
+                    <div class="card-desc">在线图库</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 专注视图 -->
+        <div class="view" id="view-focus">
+            <div class="view-header">
+                <button class="btn-back" onclick="goHome()">←</button>
+                <h2>🎯 专注模式</h2>
+            </div>
+            <div id="focusSelect">
+                <p style="text-align:center;color:#777;">选择专注时长</p>
+                <div class="timer-options">
+                    <div class="timer-option" onclick="startTimer(30)">⏱️ 30 分钟</div>
+                    <div class="timer-option" onclick="startTimer(60)">⏱️ 60 分钟</div>
+                </div>
+            </div>
+            <div id="focusActive" style="display:none;flex-direction:column;align-items:center;gap:14px;">
+                <div class="timer-ring" id="timerRing">
+                    <div class="timer-display" id="timerDisplay">30:00</div>
+                </div>
+                <button class="btn btn-danger btn-sm" onclick="cancelTimer()">取消计时</button>
+            </div>
+        </div>
+
+        <!-- 笔记视图 -->
+        <div class="view" id="view-notes">
+            <div class="view-header">
+                <button class="btn-back" onclick="goHome()">←</button>
+                <h2>📝 笔记</h2>
+                <button class="btn btn-primary btn-sm" onclick="newNote()">+ 新建</button>
+            </div>
+            <div class="notes-layout">
+                <div class="notes-sidebar" id="notesList"></div>
+                <div class="notes-editor" id="notesEditor" style="display:none;">
+                    <input type="text" id="noteTitle" placeholder="标题..." oninput="autoSaveNote()">
+                    <textarea id="noteContent" placeholder="写点什么..." oninput="autoSaveNote()"></textarea>
+                    <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
+                        <button class="btn btn-danger btn-sm" onclick="deleteCurrentNote()">删除</button>
+                        <span style="font-size:0.75rem;color:#aaa;" id="noteSaved">自动保存中</span>
+                    </div>
+                </div>
+                <div id="notesEmpty" style="flex:1;display:flex;align-items:center;justify-content:center;color:#ccc;">
+                    点击「+ 新建」开始记录 ✨
+                </div>
+            </div>
+        </div>
+
+        <!-- 游戏视图 -->
+        <div class="view" id="view-games">
+            <div class="view-header">
+                <button class="btn-back" onclick="goHome()">←</button>
+                <h2>🎮 游戏</h2>
+            </div>
+            <div id="gameSelect">
+                <div class="game-options">
+                    <div class="game-option" onclick="startSnakeGame()">
+                        <span style="font-size:2rem;">🐍</span>贪吃蛇
+                    </div>
+                    <div class="game-option" onclick="startTetrisGame()">
+                        <span style="font-size:2rem;">🧱</span>俄罗斯方块
+                    </div>
+                </div>
+            </div>
+            <div id="gameActive" style="display:none;flex-direction:column;align-items:center;gap:10px;">
+                <div class="game-info" style="width:100%;">
+                    <span class="game-score" id="gameScore">分数: 0</span>
+                    <span id="gameLabel" style="color:#888;"></span>
+                    <button class="btn btn-outline btn-sm" onclick="stopGame()">退出</button>
+                </div>
+                <canvas id="gameCanvas" class="game-canvas" width="300" height="300"></canvas>
+                <!-- 贪吃蛇触控 -->
+                <div class="touch-controls" id="snakeControls" style="display:none;">
+                    <div class="touch-row">
+                        <button class="touch-btn" id="btnUp">↑</button>
+                    </div>
+                    <div class="touch-row">
+                        <button class="touch-btn" id="btnLeft">←</button>
+                        <button class="touch-btn" id="btnDown">↓</button>
+                        <button class="touch-btn" id="btnRight">→</button>
+                    </div>
+                </div>
+                <!-- 俄罗斯方块触控 -->
+                <div class="touch-controls" id="tetrisControls" style="display:none;">
+                    <div class="touch-row">
+                        <button class="touch-btn" id="tetrisLeft">←</button>
+                        <button class="touch-btn" id="tetrisRotate">↻</button>
+                        <button class="touch-btn" id="tetrisRight">→</button>
+                    </div>
+                    <div class="touch-row">
+                        <button class="touch-btn wide" id="tetrisDown">↓加速</button>
+                        <button class="touch-btn wide" id="tetrisDrop">⏬硬降</button>
+                    </div>
+                </div>
+                <p style="color:#aaa;font-size:0.8rem;" id="gameHint"></p>
+            </div>
+        </div>
+
+        <!-- 图库视图 -->
+        <div class="view" id="view-gallery">
+            <div class="view-header">
+                <button class="btn-back" onclick="goHome()">←</button>
+                <h2>🖼️ 图</h2>
+                <button class="btn btn-primary btn-sm" onclick="triggerAddImage()">+ 添加</button>
+            </div>
+            <input type="file" accept="image/*" id="galleryFileInput" style="display:none;" onchange="handleImageUpload(event)">
+            <div style="display:flex;gap:8px;">
+                <input type="text" id="imageUrlInput" placeholder="图片URL，回车添加" style="flex:1;padding:10px;border-radius:20px;border:2px solid #e8e8e8;"
+                onkeydown="if(event.key==='Enter')addImageFromUrl()">
+                <button class="btn btn-outline btn-sm" onclick="addImageFromUrl()">添加</button>
+            </div>
+            <div class="gallery-grid" id="galleryGrid"></div>
+        </div>
+    </div>
+
+    <!-- 弹窗 -->
+    <div id="modalOverlay" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:100;align-items:center;justify-content:center;"
+    onclick="if(event.target===this)hideModal()">
+    <div style="background:#fff;border-radius:24px;padding:32px 24px;text-align:center;max-width:360px;width:90%;" id="modalContent"></div>
+</div>
+
+<script>
+    (function() {
+        // ========== 星空背景 ==========
+        const starCanvas = document.getElementById('starCanvas');
+        const starCtx = starCanvas.getContext('2d');
+        let stars = [];
+        const STAR_COUNT = 160;
+
+        function resizeStarCanvas() {
+            starCanvas.width = window.innerWidth;
+            starCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeStarCanvas);
+        resizeStarCanvas();
+
+        function createStars() {
+            stars = [];
+            for (let i = 0; i < STAR_COUNT; i++) {
+                stars.push({
+                    x: Math.random() * starCanvas.width,
+                    y: Math.random() * starCanvas.height,
+                    r: Math.random() * 1.8 + 0.3,
+                    baseAlpha: Math.random() * 0.5 + 0.4,
+                    alpha: 0,
+                    twinkleSpeed: Math.random() * 0.015 + 0.005,
+                    twinkleOffset: Math.random() * Math.PI * 2,
+                    driftX: (Math.random() - 0.5) * 0.1,
+                    driftY: (Math.random() - 0.5) * 0.08,
+                });
+            }
+        }
+        createStars();
+
+        function drawStars(timestamp) {
+            starCtx.clearRect(0, 0, starCanvas.width, starCanvas.height);
+            const gradient = starCtx.createRadialGradient(
+                starCanvas.width * 0.5, starCanvas.height * 0.4, 0,
+                starCanvas.width * 0.5, starCanvas.height * 0.4, starCanvas.width * 0.9
+            );
+            gradient.addColorStop(0, '#0a0a20');
+            gradient.addColorStop(1, '#000008');
+            starCtx.fillStyle = gradient;
+            starCtx.fillRect(0, 0, starCanvas.width, starCanvas.height);
+
+            for (const s of stars) {
+                s.alpha = s.baseAlpha + Math.sin(timestamp * s.twinkleSpeed + s.twinkleOffset) * 0.3;
+                s.alpha = Math.max(0.1, Math.min(1, s.alpha));
+                s.x += s.driftX;
+                s.y += s.driftY;
+                if (s.x < -10) s.x = starCanvas.width + 10;
+                if (s.x > starCanvas.width + 10) s.x = -10;
+                if (s.y < -10) s.y = starCanvas.height + 10;
+                if (s.y > starCanvas.height + 10) s.y = -10;
+
+                starCtx.beginPath();
+                starCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                starCtx.fillStyle = `rgba(255,255,255,${s.alpha})`;
+                starCtx.fill();
+            }
+            requestAnimationFrame(drawStars);
+        }
+        requestAnimationFrame(drawStars);
+
+        // ========== 视图切换 ==========
+        const homeView = document.getElementById('homeView');
+        const allViews = document.querySelectorAll('.view');
+        let currentViewId = null;
+
+        window.openView = function(viewId) {
+            homeView.style.display = 'none';
+            allViews.forEach(v => v.classList.remove('active'));
+            const target = document.getElementById('view-' + viewId);
+            if (target) {
+                target.classList.add('active');
+                currentViewId = viewId;
+            }
+            if (viewId === 'notes') renderNotesList();
+            if (viewId === 'gallery') renderGallery();
+            if (viewId === 'games') resetGameView();
+            if (viewId === 'focus') resetFocusView();
+        };
+
+        window.goHome = function() {
+            stopGame();
+            cancelTimer();
+            allViews.forEach(v => v.classList.remove('active'));
+            homeView.style.display = '';
+            currentViewId = null;
+        };
+
+        // Toast
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.style.display = 'block';
+            t.style.animation = 'none';
+            t.offsetHeight;
+            t.style.animation = 'toastIn 0.4s, toastOut 0.4s 2s forwards';
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => { t.style.display = 'none'; }, 2500);
+        }
+
+        // 弹窗
+        window.showModal = function(html) {
+            document.getElementById('modalContent').innerHTML = html;
+            document.getElementById('modalOverlay').style.display = 'flex';
+        };
+        window.hideModal = function() {
+            document.getElementById('modalOverlay').style.display = 'none';
+        };
+
+        // ========== 专注模式 ==========
+        let timerInterval = null;
+        let timerSeconds = 0;
+        let timerTotal = 0;
+
+        function resetFocusView() {
+            document.getElementById('focusSelect').style.display = '';
+            document.getElementById('focusActive').style.display = 'none';
+            cancelTimer();
+        }
+        window.resetFocusView = resetFocusView;
+
+        window.startTimer = function(minutes) {
+            cancelTimer();
+            timerTotal = minutes * 60;
+            timerSeconds = timerTotal;
+            document.getElementById('focusSelect').style.display = 'none';
+            document.getElementById('focusActive').style.display = 'flex';
+            const ring = document.getElementById('timerRing');
+            ring.classList.remove('warning');
+            ring.classList.add('active');
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                timerSeconds--;
+                updateTimerDisplay();
+                if (timerSeconds <= 60 && timerSeconds > 0) {
+                    ring.classList.add('warning');
+                }
+                if (timerSeconds <= 0) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                    ring.classList.remove('active', 'warning');
+                    document.getElementById('timerDisplay').textContent = '00:00';
+                    showModal(`
+                        <div style="font-size:4rem;">🎉</div>
+                        <h2>你真棒！！</h2>
+                        <p>完成了 ${timerTotal/60} 分钟专注</p>
+                        <button class="btn btn-primary" onclick="hideModal();resetFocusView();">太棒了！</button>
+                    `);
+                    resetFocusView();
+                }
+            }, 1000);
+        };
+
+        window.cancelTimer = function() {
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = null;
+            const ring = document.getElementById('timerRing');
+            if (ring) ring.classList.remove('active', 'warning');
+        };
+
+        function updateTimerDisplay() {
+            const m = Math.floor(timerSeconds / 60);
+            const s = timerSeconds % 60;
+            document.getElementById('timerDisplay').textContent =
+                String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+        }
+
+        // ========== 笔记 (localStorage) ==========
+        const NOTES_KEY = 'my_space_notes';
+        let currentNoteId = null;
+
+        function getNotes() {
+            try {
+                return JSON.parse(localStorage.getItem(NOTES_KEY)) || [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveNotes(notes) {
+            localStorage.setItem(NOTES_KEY, JSON.stringify(notes));
+        }
+
+        function renderNotesList() {
+            const notes = getNotes();
+            const listEl = document.getElementById('notesList');
+            listEl.innerHTML = notes.map(n => `
+                <div class="note-item${n.id === currentNoteId ? ' active' : ''}" onclick="selectNote('${n.id}')">
+                    ${escapeHtml(n.title) || '无标题'}
+                </div>
+            `).join('');
+            const editor = document.getElementById('notesEditor');
+            const empty = document.getElementById('notesEmpty');
+            if (notes.length === 0) {
+                empty.style.display = 'flex';
+                editor.style.display = 'none';
+            } else if (currentNoteId && notes.some(n => n.id === currentNoteId)) {
+                empty.style.display = 'none';
+                editor.style.display = 'flex';
+            }
+        }
+
+        function escapeHtml(text) {
+            return String(text).replace(/[&<>"]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                if (m === '"') return '&quot;';
+                return m;
+            });
+        }
+
+        window.selectNote = function(id) {
+            currentNoteId = id;
+            const note = getNotes().find(n => n.id === id);
+            if (note) {
+                document.getElementById('noteTitle').value = note.title || '';
+                document.getElementById('noteContent').value = note.content || '';
+                document.getElementById('notesEmpty').style.display = 'none';
+                document.getElementById('notesEditor').style.display = 'flex';
+            }
+            renderNotesList();
+        };
+
+        window.newNote = function() {
+            const notes = getNotes();
+            const newN = {
+                id: 'note_' + Date.now(),
+                title: '',
+                content: '',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+            };
+            notes.unshift(newN);
+            saveNotes(notes);
+            currentNoteId = newN.id;
+            document.getElementById('noteTitle').value = '';
+            document.getElementById('noteContent').value = '';
+            document.getElementById('notesEmpty').style.display = 'none';
+            document.getElementById('notesEditor').style.display = 'flex';
+            renderNotesList();
+            document.getElementById('noteTitle').focus();
+        };
+
+        window.autoSaveNote = function() {
+            if (!currentNoteId) return;
+            const notes = getNotes();
+            const idx = notes.findIndex(n => n.id === currentNoteId);
+            if (idx >= 0) {
+                notes[idx].title = document.getElementById('noteTitle').value;
+                notes[idx].content = document.getElementById('noteContent').value;
+                notes[idx].updatedAt = new Date().toISOString();
+                saveNotes(notes);
+                document.getElementById('noteSaved').textContent =
+                    '已保存 ' + new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+                renderNotesList();
+            }
+        };
+
+        window.deleteCurrentNote = function() {
+            if (!currentNoteId) return;
+            if (!confirm('确定删除这条笔记吗？')) return;
+            let notes = getNotes().filter(n => n.id !== currentNoteId);
+            saveNotes(notes);
+            currentNoteId = notes.length > 0 ? notes[0].id : null;
+            if (currentNoteId) {
+                selectNote(currentNoteId);
+            } else {
+                document.getElementById('notesEditor').style.display = 'none';
+                document.getElementById('notesEmpty').style.display = 'flex';
+            }
+            renderNotesList();
+            showToast('笔记已删除');
+        };
+
+        // ========== 图库 (IndexedDB) ==========
+        const DB_NAME = 'SpaceGallery';
+        const DB_STORE = 'images';
+        let db = null;
+
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                if (db) return resolve(db);
+                const req = indexedDB.open(DB_NAME, 1);
+                req.onupgradeneeded = (e) => {
+                    const d = e.target.result;
+                    if (!d.objectStoreNames.contains(DB_STORE)) {
+                        d.createObjectStore(DB_STORE, { keyPath: 'id' });
+                    }
+                };
+                req.onsuccess = (e) => {
+                    db = e.target.result;
+                    resolve(db);
+                };
+                req.onerror = (e) => {
+                    console.error('IndexedDB 打开失败', e);
+                    reject(e);
+                };
+            });
+        }
+
+        async function addImageToDB(dataUrl) {
+            const d = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = d.transaction(DB_STORE, 'readwrite');
+                const store = tx.objectStore(DB_STORE);
+                store.add({ id: 'img_' + Date.now(), dataUrl, addedAt: new Date().toISOString() });
+                tx.oncomplete = resolve;
+                tx.onerror = reject;
+            });
+        }
+
+        async function getAllImages() {
+            const d = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = d.transaction(DB_STORE, 'readonly');
+                const store = tx.objectStore(DB_STORE);
+                const req = store.getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = reject;
+            });
+        }
+
+        async function deleteImageFromDB(id) {
+            const d = await openDB();
+            return new Promise((resolve, reject) => {
+                const tx = d.transaction(DB_STORE, 'readwrite');
+                tx.objectStore(DB_STORE).delete(id);
+                tx.oncomplete = resolve;
+                tx.onerror = reject;
+            });
+        }
+
+        async function renderGallery() {
+            try {
+                const images = await getAllImages();
+                const grid = document.getElementById('galleryGrid');
+                let html = '';
+                for (const img of images) {
+                    html += `
+                    <div class="gallery-item">
+                        <img src="${img.dataUrl}" alt="图片">
+                        <button style="position:absolute;top:4px;right:4px;background:rgba(231,76,60,0.8);color:#fff;border:none;border-radius:50%;width:24px;height:24px;font-size:14px;line-height:1;"
+                        onclick="event.stopPropagation();deleteImage('${img.id}')">×</button>
+                    </div>`;
+                }
+                html += `<div class="gallery-add" onclick="triggerAddImage()">＋<span>添加</span></div>`;
+                grid.innerHTML = html;
+            } catch (e) {
+                console.error('图库加载失败', e);
+                showToast('图库加载失败，请检查浏览器存储权限');
+            }
+        }
+
+        window.triggerAddImage = function() {
+            document.getElementById('galleryFileInput').click();
+        };
+
+        window.handleImageUpload = async function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            if (!file.type.startsWith('image/')) {
+                showToast('请选择图片文件');
+                return;
+            }
+            try {
+                const dataUrl = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => resolve(e.target.result);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                });
+                await addImageToDB(dataUrl);
+                await renderGallery();
+                showToast('图片已添加');
+            } catch (e) {
+                console.error(e);
+                showToast('图片添加失败');
+            }
+            event.target.value = '';
+        };
+
+        window.addImageFromUrl = async function() {
+            const input = document.getElementById('imageUrlInput');
+            const url = input.value.trim();
+            if (!url) return;
+            try {
+                new URL(url);
+            } catch (e) {
+                showToast('请输入有效的网址');
+                return;
+            }
+            try {
+                const img = await new Promise((resolve, reject) => {
+                    const image = new Image();
+                    image.crossOrigin = 'anonymous';
+                    image.onload = () => resolve(image);
+                    image.onerror = reject;
+                    image.src = url;
+                });
+                const canvas = document.createElement('canvas');
+                canvas.width = img.naturalWidth;
+                canvas.height = img.naturalHeight;
+                canvas.getContext('2d').drawImage(img, 0, 0);
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                await addImageToDB(dataUrl);
+                await renderGallery();
+                input.value = '';
+                showToast('图片已添加');
+            } catch (e) {
+                console.error(e);
+                showToast('无法加载该图片，请检查链接');
+            }
+        };
+
+        window.deleteImage = async function(id) {
+            if (!confirm('确定删除这张图片吗？')) return;
+            try {
+                await deleteImageFromDB(id);
+                await renderGallery();
+                showToast('图片已删除');
+            } catch (e) {
+                console.error(e);
+                showToast('删除失败');
+            }
+        };
+
+        // ========== 游戏 ==========
+        const gameCanvas = document.getElementById('gameCanvas');
+        const gameCtx = gameCanvas.getContext('2d');
+        let gameLoopId = null;
+        let currentGame = null;
+        let gameKeyHandler = null;
+
+        function resetGameView() {
+            stopGame();
+            document.getElementById('gameSelect').style.display = '';
+            document.getElementById('gameActive').style.display = 'none';
+        }
+        window.resetGameView = resetGameView;
+
+        window.stopGame = function() {
+            if (gameLoopId) cancelAnimationFrame(gameLoopId);
+            gameLoopId = null;
+            currentGame = null;
+            if (gameKeyHandler) {
+                document.removeEventListener('keydown', gameKeyHandler);
+                gameKeyHandler = null;
+            }
+            document.getElementById('gameSelect').style.display = '';
+            document.getElementById('gameActive').style.display = 'none';
+            document.getElementById('snakeControls').style.display = 'none';
+            document.getElementById('tetrisControls').style.display = 'none';
+        };
+
+        function startSnakeGame() {
+            stopGame();
+            currentGame = 'snake';
+            document.getElementById('gameSelect').style.display = 'none';
+            document.getElementById('gameActive').style.display = 'flex';
+            document.getElementById('gameLabel').textContent = '🐍 贪吃蛇';
+            document.getElementById('gameHint').textContent = '方向键 / 下方按钮';
+            document.getElementById('snakeControls').style.display = 'flex';
+            document.getElementById('tetrisControls').style.display = 'none';
+            gameCanvas.width = 300;
+            gameCanvas.height = 300;
+            initSnake();
+            gameKeyHandler = (e) => {
+                if (currentGame === 'snake') handleSnakeKey(e);
+            };
+            document.addEventListener('keydown', gameKeyHandler);
+            setupSnakeTouch();
+            snakeLoop();
+        }
+        window.startSnakeGame = startSnakeGame;
+
+        function startTetrisGame() {
+            stopGame();
+            currentGame = 'tetris';
+            document.getElementById('gameSelect').style.display = 'none';
+            document.getElementById('gameActive').style.display = 'flex';
+            document.getElementById('gameLabel').textContent = '🧱 俄罗斯方块';
+            document.getElementById('gameHint').textContent = '方向键+空格 / 下方按钮';
+            document.getElementById('snakeControls').style.display = 'none';
+            document.getElementById('tetrisControls').style.display = 'flex';
+            gameCanvas.width = 300;
+            gameCanvas.height = 400;
+            initTetris();
+            gameKeyHandler = (e) => {
+                if (currentGame === 'tetris') handleTetrisKey(e);
+            };
+            document.addEventListener('keydown', gameKeyHandler);
+            setupTetrisTouch();
+            tetrisLoop();
+        }
+        window.startTetrisGame = startTetrisGame;
+
+        // ---- 贪吃蛇 ----
+        const SNAKE_CELL = 20;
+        const SNAKE_COLS = 15;
+        const SNAKE_ROWS = 15;
+        let snakeBody, snakeDir, snakeFood, snakeScore, snakeSpeed, snakeLastMove;
+
+        function initSnake() {
+            snakeBody = [{ x: 7, y: 7 }, { x: 6, y: 7 }, { x: 5, y: 7 }];
+            snakeDir = { x: 1, y: 0 };
+            snakeScore = 0;
+            snakeSpeed = 140;
+            snakeLastMove = performance.now();
+            spawnSnakeFood();
+            document.getElementById('gameScore').textContent = '分数: 0';
+        }
+
+        function spawnSnakeFood() {
+            let fx, fy;
+            do {
+                fx = Math.floor(Math.random() * SNAKE_COLS);
+                fy = Math.floor(Math.random() * SNAKE_ROWS);
+            } while (snakeBody.some(s => s.x === fx && s.y === fy));
+            snakeFood = { x: fx, y: fy };
+        }
+
+        function handleSnakeKey(e) {
+            const key = e.key;
+            if (key === 'ArrowUp' && snakeDir.y === 0) snakeDir = { x: 0, y: -1 };
+            if (key === 'ArrowDown' && snakeDir.y === 0) snakeDir = { x: 0, y: 1 };
+            if (key === 'ArrowLeft' && snakeDir.x === 0) snakeDir = { x: -1, y: 0 };
+            if (key === 'ArrowRight' && snakeDir.x === 0) snakeDir = { x: 1, y: 0 };
+        }
+
+        function changeSnakeDir(dx, dy) {
+            if (dx !== 0 && snakeDir.x === 0) snakeDir = { x: dx, y: 0 };
+            if (dy !== 0 && snakeDir.y === 0) snakeDir = { x: 0, y: dy };
+        }
+
+        function setupSnakeTouch() {
+            document.getElementById('btnUp').onpointerdown = (e) => { e.preventDefault();
+                changeSnakeDir(0, -1); };
+            document.getElementById('btnDown').onpointerdown = (e) => { e.preventDefault();
+                changeSnakeDir(0, 1); };
+            document.getElementById('btnLeft').onpointerdown = (e) => { e.preventDefault();
+                changeSnakeDir(-1, 0); };
+            document.getElementById('btnRight').onpointerdown = (e) => { e.preventDefault();
+                changeSnakeDir(1, 0); };
+        }
+
+        function snakeLoop(timestamp) {
+            if (currentGame !== 'snake') return;
+            if (!timestamp) timestamp = performance.now();
+            if (timestamp - snakeLastMove >= snakeSpeed) {
+                snakeLastMove = timestamp;
+                const head = { x: snakeBody[0].x + snakeDir.x, y: snakeBody[0].y + snakeDir.y };
+                if (head.x < 0 || head.x >= SNAKE_COLS || head.y < 0 || head.y >= SNAKE_ROWS ||
+                    snakeBody.some(s => s.x === head.x && s.y === head.y)) {
+                    endSnakeGame();
+                    return;
+                }
+                snakeBody.unshift(head);
+                if (head.x === snakeFood.x && head.y === snakeFood.y) {
+                    snakeScore += 10;
+                    document.getElementById('gameScore').textContent = '分数: ' + snakeScore;
+                    spawnSnakeFood();
+                    if (snakeSpeed > 60) snakeSpeed -= 3;
+                } else {
+                    snakeBody.pop();
+                }
+            }
+            drawSnake();
+            gameLoopId = requestAnimationFrame(snakeLoop);
+        }
+
+        function drawSnake() {
+            const ctx = gameCtx;
+            const cs = SNAKE_CELL;
+            ctx.fillStyle = '#111';
+            ctx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+            ctx.fillStyle = '#ff6b6b';
+            ctx.beginPath();
+            ctx.arc(snakeFood.x * cs + cs / 2, snakeFood.y * cs + cs / 2, cs / 2.5, 0, Math.PI * 2);
+            ctx.fill();
+            snakeBody.forEach((s, i) => {
+                ctx.fillStyle = i === 0 ? '#4ecb71' : '#3da55d';
+                ctx.fillRect(s.x * cs + 2, s.y * cs + 2, cs - 4, cs - 4);
+            });
+        }
+
+        function endSnakeGame() {
+            stopGame();
+            showModal(`
+                <div style="font-size:3rem;">😵</div>
+                <h2>游戏结束</h2>
+                <p>得分: <strong>${snakeScore}</strong></p>
+                <button class="btn btn-primary" onclick="hideModal();startSnakeGame();">再来一局</button>
+            `);
+        }
+
+        // ---- 俄罗斯方块 ----
+        const TETRIS_COLS = 10;
+        const TETRIS_ROWS = 20;
+        const TETRIS_CELL = 20;
+        let tetrisBoard, tetrisPiece, tetrisPiecePos, tetrisScore, tetrisLastDrop, tetrisSpeed;
+        const TETRIS_SHAPES = [
+            { shape: [
+                    [1, 1, 1, 1]
+                ], color: '#00d2ff' },
+            { shape: [
+                    [1, 1],
+                    [1, 1]
+                ], color: '#ffd700' },
+            { shape: [
+                    [0, 1, 0],
+                    [1, 1, 1]
+                ], color: '#a29bfe' },
+            { shape: [
+                    [1, 0, 0],
+                    [1, 1, 1]
+                ], color: '#fd79a8' },
+            { shape: [
+                    [0, 0, 1],
+                    [1, 1, 1]
+                ], color: '#ff9f43' },
+            { shape: [
+                    [0, 1, 1],
+                    [1, 1, 0]
+                ], color: '#55efc4' },
+            { shape: [
+                    [1, 1, 0],
+                    [0, 1, 1]
+                ], color: '#e74c3c' },
+        ];
+
+        function initTetris() {
+            tetrisBoard = Array.from({ length: TETRIS_ROWS }, () => Array(TETRIS_COLS).fill(0));
+            tetrisScore = 0;
+            tetrisSpeed = 700;
+            tetrisLastDrop = performance.now();
+            tetrisNextPiece = randomTetrisPiece();
+            spawnTetrisPiece();
+            document.getElementById('gameScore').textContent = '分数: 0';
+        }
+
+        function randomTetrisPiece() {
+            const s = TETRIS_SHAPES[Math.floor(Math.random() * TETRIS_SHAPES.length)];
+            return { shape: s.shape.map(r => [...r]), color: s.color };
+        }
+
+        function spawnTetrisPiece() {
+            tetrisPiece = tetrisNextPiece;
+            tetrisNextPiece = randomTetrisPiece();
+            tetrisPiecePos = { x: Math.floor((TETRIS_COLS - tetrisPiece.shape[0].length) / 2), y: 0 };
+            if (!isValidTetrisPos(tetrisPiece.shape, tetrisPiecePos)) endTetrisGame();
+        }
+
+        function isValidTetrisPos(shape, pos) {
+            for (let r = 0; r < shape.length; r++) {
+                for (let c = 0; c < shape[r].length; c++) {
+                    if (!shape[r][c]) continue;
+                    const nx = pos.x + c;
+                    const ny = pos.y + r;
+                    if (nx < 0 || nx >= TETRIS_COLS || ny >= TETRIS_ROWS) return false;
+                    if (ny < 0) continue;
+                    if (tetrisBoard[ny][nx]) return false;
+                }
+            }
+            return true;
+        }
+
+        function placeTetrisPiece() {
+            const shape = tetrisPiece.shape;
+            for (let r = 0; r < shape.length; r++) {
+                for (let c = 0; c < shape[r].length; c++) {
+                    if (!shape[r][c]) continue;
+                    const ny = tetrisPiecePos.y + r;
+                    if (ny < 0) { endTetrisGame(); return; }
+                    tetrisBoard[ny][tetrisPiecePos.x + c] = tetrisPiece.color;
+                }
+            }
+            clearTetrisLines();
+            spawnTetrisPiece();
+        }
+
+        function clearTetrisLines() {
+            let cleared = 0;
+            for (let r = TETRIS_ROWS - 1; r >= 0; r--) {
+                if (tetrisBoard[r].every(c => c !== 0)) {
+                    tetrisBoard.splice(r, 1);
+                    tetrisBoard.unshift(Array(TETRIS_COLS).fill(0));
+                    cleared++;
+                    r++;
+                }
+            }
+            if (cleared > 0) {
+                tetrisScore += [0, 100, 300, 500, 800][Math.min(cleared, 4)];
+                tetrisSpeed = Math.max(80, 700 - tetrisScore * 0.5);
+                document.getElementById('gameScore').textContent = '分数: ' + tetrisScore;
+            }
+        }
+
+        function rotateTetrisPiece() {
+            const shape = tetrisPiece.shape;
+            const rotated = Array.from({ length: shape[0].length }, () => Array(shape.length).fill(0));
+            for (let r = 0; r < shape.length; r++)
+                for (let c = 0; c < shape[r].length; c++)
+                    rotated[c][shape.length - 1 - r] = shape[r][c];
+            if (isValidTetrisPos(rotated, tetrisPiecePos)) {
+                tetrisPiece.shape = rotated;
+            } else {
+                for (const offset of [1, -1, 2, -2]) {
+                    const test = { x: tetrisPiecePos.x + offset, y: tetrisPiecePos.y };
+                    if (isValidTetrisPos(rotated, test)) {
+                        tetrisPiece.shape = rotated;
+                        tetrisPiecePos = test;
+                        return;
+                    }
+                }
+            }
+        }
+
+        function handleTetrisKey(e) {
+            const key = e.key;
+            if (key === 'ArrowLeft') moveTetris(-1);
+            if (key === 'ArrowRight') moveTetris(1);
+            if (key === 'ArrowDown') softDropTetris();
+            if (key === 'ArrowUp') rotateTetrisPiece();
+            if (key === ' ') hardDropTetris();
+            e.preventDefault();
+        }
+
+        function moveTetris(dx) {
+            const test = { x: tetrisPiecePos.x + dx, y: tetrisPiecePos.y };
+            if (isValidTetrisPos(tetrisPiece.shape, test)) tetrisPiecePos = test;
+        }
+
+        function softDropTetris() {
+            const test = { x: tetrisPiecePos.x, y: tetrisPiecePos.y + 1 };
+            if (isValidTetrisPos(tetrisPiece.shape, test)) {
+                tetrisPiecePos = test;
+                tetrisLastDrop = performance.now();
+            }
+        }
+
+        function hardDropTetris() {
+            while (isValidTetrisPos(tetrisPiece.shape, { x: tetrisPiecePos.x, y: tetrisPiecePos.y + 1 }))
+                tetrisPiecePos.y++;
+            placeTetrisPiece();
+            tetrisLastDrop = performance.now();
+        }
+
+        function setupTetrisTouch() {
+            document.getElementById('tetrisLeft').onpointerdown = (e) => { e.preventDefault();
+                moveTetris(-1); };
+            document.getElementById('tetrisRight').onpointerdown = (e) => { e.preventDefault();
+                moveTetris(1); };
+            document.getElementById('tetrisRotate').onpointerdown = (e) => { e.preventDefault();
+                rotateTetrisPiece(); };
+            document.getElementById('tetrisDown').onpointerdown = (e) => { e.preventDefault();
+                softDropTetris(); };
+            document.getElementById('tetrisDrop').onpointerdown = (e) => { e.preventDefault();
+                hardDropTetris(); };
+        }
+
+        function tetrisLoop(timestamp) {
+            if (currentGame !== 'tetris') return;
+            if (!timestamp) timestamp = performance.now();
+            if (timestamp - tetrisLastDrop >= tetrisSpeed) {
+                tetrisLastDrop = timestamp;
+                const test = { x: tetrisPiecePos.x, y: tetrisPiecePos.y + 1 };
+                if (isValidTetrisPos(tetrisPiece.shape, test)) tetrisPiecePos = test;
+                else placeTetrisPiece();
+            }
+            drawTetris();
+            gameLoopId = requestAnimationFrame(tetrisLoop);
+        }
+
+        function drawTetris() {
+            const ctx = gameCtx;
+            const cs = TETRIS_CELL;
+            ctx.fillStyle = '#111';
+            ctx.fillRect(0, 0, gameCanvas.width, gameCanvas.height);
+            for (let r = 0; r < TETRIS_ROWS; r++) {
+                for (let c = 0; c < TETRIS_COLS; c++) {
+                    if (tetrisBoard[r][c]) {
+                        ctx.fillStyle = tetrisBoard[r][c];
+                        ctx.fillRect(c * cs + 1, r * cs + 1, cs - 2, cs - 2);
+                    }
+                }
+            }
+            if (tetrisPiece) {
+                ctx.fillStyle = tetrisPiece.color;
+                const shape = tetrisPiece.shape;
+                for (let r = 0; r < shape.length; r++) {
+                    for (let c = 0; c < shape[r].length; c++) {
+                        if (shape[r][c]) ctx.fillRect((tetrisPiecePos.x + c) * cs + 1, (tetrisPiecePos.y + r) * cs + 1,
+                            cs - 2, cs - 2);
+                    }
+                }
+            }
+            ctx.strokeStyle = '#444';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(0, 0, TETRIS_COLS * cs, TETRIS_ROWS * cs);
+        }
+
+        function endTetrisGame() {
+            stopGame();
+            showModal(`
+                <div style="font-size:3rem;">🧱</div>
+                <h2>游戏结束</h2>
+                <p>得分: <strong>${tetrisScore}</strong></p>
+                <button class="btn btn-primary" onclick="hideModal();startTetrisGame();">再来一局</button>
+            `);
+        }
+
+        // 初始时渲染一次图库（如果用户直接打开图库视图）
+        // 无需额外操作
+        console.log('✨ 空间站已启动 - 支持电脑和手机');
+    })();
+</script>
+</body>
+</html>
